@@ -1,0 +1,27 @@
+{
+  "id": "mzaferyahsi.portfolio",
+  "apiVersion": 1,
+  "version": "0.1.0",
+  "displayName": "Project overview",
+  "description": "A senior-management overview of each project: features by status, progress, risks, delivery trend and recent deliveries, plus a portfolio page that rolls up every project. Read only.",
+  "author": "mzaferyahsi",
+  "categories": ["ui"],
+  "capabilities": [
+    "issues.read",
+    "projects.read",
+    "agents.read",
+    "issue.relations.read",
+    "ui.detailTab.register",
+    "ui.page.register",
+    "ui.sidebar.register"
+  ],
+  "entrypoints": { "worker": "./dist/worker.js", "ui": "./dist/ui" },
+  "ui": {
+    "slots": [
+      { "type": "detailTab", "id": "project-overview-tab", "displayName": "Overview", "exportName": "ProjectOverviewTab", "entityTypes": ["project"] },
+      { "type": "projectSidebarItem", "id": "project-overview-link", "displayName": "Overview", "exportName": "ProjectOverviewLink", "entityTypes": ["project"] },
+      { "type": "sidebar", "id": "portfolio-sidebar", "displayName": "Projects overview", "exportName": "PortfolioSidebarLink" },
+      { "type": "page", "id": "portfolio-page", "displayName": "Projects overview", "exportName": "PortfolioPage", "routePath": "portfolio" }
+    ]
+  }
+}
