@@ -110,7 +110,15 @@ async function act(p: WatchPorts, companyId: string, cfg: WatchConfig, agents: R
     await p.save(companyId, state);
   }
 
-  const late = pick((m) => needsEscalation(m, cfg.escalateMinutes * MIN, p.now()));
+  // The CEO answering on the parent after the ping means it is handled (the CEO raises a card itself if it cannot decide); the Board is asked only when nobody answered.
+  let lastAnswer = 0;
+  if (pick((m) => needsEscalation(m, cfg.escalateMinutes * MIN, p.now())).lines.length) {
+    const nudgers = new Set(await wakeTargets(p, cfg, agents));
+    try {
+      for (const c of await p.comments(companyId, rootId)) if (!c.deletedAt && c.authorAgentId && nudgers.has(String(c.authorAgentId))) lastAnswer = Math.max(lastAnswer, ms(c.createdAt) ?? 0);
+    } catch (e) { p.warn('stall watch could not read the parent comments', { error: errorText(e) }); }
+  }
+  const late = pick((m) => needsEscalation(m, cfg.escalateMinutes * MIN, p.now()) && !(m.pingedAt != null && lastAnswer > m.pingedAt));
   if (late.lines.length) {
     const ids = [...new Set(late.lines.map((l) => l.identifier))].join(', ');
     const pinged = late.marks.every((m) => m.pingedAt != null);

@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.3.3
+
+- A comment by the CEO (the woken agent) on the parent task after the ping counts as handled, so no Board card is raised; the CEO opens a card itself if it cannot decide. The Board card comes only when nobody answered in time.
+
 ## 0.3.2
 
 - The CEO is found by role `ceo`, else by the name or title "CEO" (ALR agents all have the role `general`, so no CEO was found and nobody was woken). With nobody to wake, the watch state says so.

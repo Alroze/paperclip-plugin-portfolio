@@ -62,12 +62,12 @@ function fake() {
   let now = T0;
   let state: WatchState | null = null;
   const log = { comments: [] as string[], wakes: [] as string[], cards: [] as string[] };
-  const world = { wakeFails: false, readFails: false, comments: [] as any[] };
+  const world = { wakeFails: false, readFails: false, comments: [] as any[], rootComments: [] as any[] };
   const task = (n: number) => ({ id: `t${n}`, identifier: `A-${n}`, title: `T${n}`, status: 'in_review', parentId: 'root', assigneeAgentId: 'dev', updatedAt: new Date(ago(47)).toISOString() });
   const ports: WatchPorts = {
     getIssue: async () => ({ id: 'root', identifier: 'A-1', title: 'Feature', status: 'in_progress', projectId: 'p' }),
     subtree: async () => ({ issues: [task(2), task(3)] }),
-    comments: async (_c, id) => { if (world.readFails) throw new Error('boom'); return id === 't2' ? world.comments : []; },
+    comments: async (_c, id) => { if (world.readFails) throw new Error('boom'); return id === 't2' ? world.comments : id === 'root' ? world.rootComments : []; },
     runs: async () => [],
     agents: async () => [{ id: 'ceo', name: 'Chief', role: 'ceo', status: 'idle' }, { id: 'dev', name: 'Developer', role: 'engineer', status: 'idle' }],
     comment: async (_c, _i, body) => { log.comments.push(body); },
@@ -79,7 +79,7 @@ function fake() {
     now: () => now,
   };
   const cfg = parseConfig({ watchedFeatures: ['A-1'] });
-  return { log, world, check: () => runStallCheck(ports, 'c', cfg), pass: (min: number) => { now += min * MIN; }, state: () => state! };
+  return { log, world, now: () => now, check: () => runStallCheck(ports, 'c', cfg), pass: (min: number) => { now += min * MIN; }, state: () => state! };
 }
 
 test('one comment and one CEO ping per stall, then one Board card', async () => {
@@ -146,4 +146,16 @@ test('comments by the woken agents are not progress; a stall that returns within
   const back = nm2(cleared, 'f', [key], new Set(), now + 40 * M2);
   assert.equal(back[key]!.pingedAt, now, 'escalation clock continues');
   assert.equal(nm2(cleared, 'f', [], new Set(), now + 200 * M2)[key], undefined, 'dropped after grace');
+});
+
+test('a CEO answer on the parent after the ping counts as handled: no Board card', async () => {
+  const f = fake();
+  await f.check();
+  f.pass(20);
+  f.world.rootComments = [{ body: 'Waiting for the S2 fix on purpose.', createdAt: new Date(f.now()), authorAgentId: 'ceo' }];
+  f.pass(45); await f.check();
+  assert.equal(f.log.cards.length, 0);
+  f.world.rootComments.push({ body: 'unrelated', createdAt: new Date(f.now()), authorAgentId: 'dev' });
+  f.pass(10); await f.check();
+  assert.equal(f.log.cards.length, 0, 'the CEO answer still stands');
 });
