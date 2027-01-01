@@ -1,21 +1,44 @@
 {
   "id": "mzaferyahsi.portfolio",
   "apiVersion": 1,
-  "version": "0.2.0",
+  "version": "0.3.2",
   "displayName": "Project overview",
-  "description": "A senior-management overview of each project: features by status, progress, risks, delivery trend and recent deliveries, plus a portfolio page that rolls up every project. Read only.",
+  "description": "A senior-management overview of each project: features by status, progress, risks, delivery trend and recent deliveries, plus a portfolio page that rolls up every project, and a stall watch that wakes the CEO when a watched feature stops moving.",
   "author": "mzaferyahsi",
-  "categories": ["ui"],
+  "categories": ["ui", "automation"],
   "capabilities": [
     "issues.read",
     "projects.read",
     "agents.read",
     "issue.relations.read",
+    "issue.subtree.read",
+    "issue.comments.read",
+    "issue.comments.create",
+    "issue.interactions.create",
+    "issues.orchestration.read",
+    "agents.invoke",
+    "jobs.schedule",
+    "plugin.state.read",
+    "plugin.state.write",
     "ui.detailTab.register",
     "ui.page.register",
     "ui.sidebar.register"
   ],
   "entrypoints": { "worker": "./dist/worker.js", "ui": "./dist/ui" },
+  "jobs": [
+    { "jobKey": "stall-watch", "displayName": "Stall watch", "description": "Checks watched features for stalled tasks (no AI). Runs every minute and acts when the configured check interval (10 minutes by default) has passed.", "schedule": "* * * * *" }
+  ],
+  "instanceConfigSchema": {
+    "type": "object",
+    "additionalProperties": false,
+    "properties": {
+      "watchedFeatures": { "type": "array", "title": "Watched features", "description": "Parent tasks to watch for stalled work, by ID such as ABC-123.", "items": { "type": "string" }, "maxItems": 20 },
+      "idleMinutes": { "type": "integer", "title": "Idle after (minutes)", "default": 30, "minimum": 1, "maximum": 10080 },
+      "escalateMinutes": { "type": "integer", "title": "Escalate to the Board after the CEO ping (minutes)", "default": 60, "minimum": 1, "maximum": 10080 },
+      "checkMinutes": { "type": "integer", "title": "Check every (minutes)", "default": 10, "minimum": 1, "maximum": 1440 },
+      "wakeAgentIds": { "type": "array", "title": "Agents to wake (agent IDs)", "description": "Leave empty to wake the CEO.", "items": { "type": "string" }, "maxItems": 5 }
+    }
+  },
   "ui": {
     "slots": [
       { "type": "detailTab", "id": "project-overview-tab", "displayName": "Overview", "exportName": "ProjectOverviewTab", "entityTypes": ["project"] },

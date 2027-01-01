@@ -4,6 +4,7 @@ import { usePluginData, useHostNavigation, useHostLocation, type PluginDetailTab
 import type { ProjectOverview } from '../data.ts';
 import { BUCKETS, priorityRank, RISK_LABELS, type Bucket, type FeatureView } from '../model.ts';
 import { css } from './style.ts';
+import { WatchSection, stalledCount, type WatchView } from './Watch.tsx';
 import { KpiTiles, TrendChart, PLUGIN_KEY, TAB_SLOT_ID, overviewPath, useVisibleRefresh, dateText, clock, sinceText, plural, pctText } from './shared.tsx';
 
 const TAB_LABEL: Record<Bucket, string> = { planned: 'Planned', active: 'Active', blocked: 'Blocked', delivered: 'Delivered', cancelled: 'Cancelled' };
@@ -141,8 +142,8 @@ export function FeaturesSection({ features, now, nav }: { features: FeatureView[
   );
 }
 
-type OverviewTab = 'features' | 'risks' | 'trend' | 'recent';
-const OVERVIEW_TABS: Array<[OverviewTab, string]> = [['features', 'Features'], ['risks', 'Risks'], ['trend', 'Delivery trend'], ['recent', 'Recently delivered']];
+type OverviewTab = 'features' | 'risks' | 'trend' | 'recent' | 'watch';
+const OVERVIEW_TABS: Array<[OverviewTab, string]> = [['features', 'Features'], ['risks', 'Risks'], ['trend', 'Delivery trend'], ['recent', 'Recently delivered'], ['watch', 'Watch']];
 
 export function OverviewTabs({ view, setView, counts }: { view: OverviewTab; setView: (v: OverviewTab) => void; counts: Record<OverviewTab, number | null> }) {
   const move = (d: number) => { const i = OVERVIEW_TABS.findIndex((t) => t[0] === view); const n = OVERVIEW_TABS[(i + d + OVERVIEW_TABS.length) % OVERVIEW_TABS.length]![0]; setView(n); document.getElementById(`pov-tab-${n}`)?.focus(); };
@@ -164,7 +165,8 @@ export function ProjectOverviewTab({ context }: PluginDetailTabProps) {
   const [fresh, setFresh] = useState('');
   const [view, setView] = useState<OverviewTab>('features');
   const q = usePluginData<ProjectOverview | null>('project-overview', fresh ? { companyId, projectId, fresh } : { companyId, projectId });
-  useVisibleRefresh(() => q.refresh(), !!companyId && !!projectId);
+  const w = usePluginData<WatchView>('stall-watch', { companyId, projectId });
+  useVisibleRefresh(() => { q.refresh(); w.refresh(); }, !!companyId && !!projectId);
   const d = q.data;
 
   const body = () => {
@@ -186,7 +188,7 @@ export function ProjectOverviewTab({ context }: PluginDetailTabProps) {
         </div>
         {d.truncated && <div className="banner warn" role="status">This project has more than {d.issuesRead} tasks. The overview reads the newest ones, so older work may be missing from the numbers.</div>}
         <KpiTiles k={m.kpis} />
-        <OverviewTabs view={view} setView={setView} counts={{ features: m.features.length, risks: m.risks.reduce((n, g) => n + g.count, 0), trend: null, recent: m.recent.length }} />
+        <OverviewTabs view={view} setView={setView} counts={{ features: m.features.length, risks: m.risks.reduce((n, g) => n + g.count, 0), trend: null, recent: m.recent.length, watch: w.data ? stalledCount(w.data) : null }} />
         <div role="tabpanel" id="pov-panel" aria-labelledby={`pov-tab-${view}`} style={{ display: 'grid', gap: 16 }}>
         {view === 'features' && (m.features.length === 0
           ? <p className="muted" role="status">This project has no features yet. Features are top-level tasks; chats and routine tasks are not counted.</p>
@@ -211,6 +213,7 @@ export function ProjectOverviewTab({ context }: PluginDetailTabProps) {
           {m.recent.length === 0 ? <p className="muted" role="status">Nothing has been delivered yet.</p>
             : <ul className="risk">{m.recent.map((r) => <li key={r.id}><IssueLink identifier={r.identifier} nav={nav} /><span>{r.title}</span><span className="pill">{r.isFeature ? 'Feature' : 'Task'}</span><span className="hint">{dateText(r.completedAt)}</span></li>)}</ul>}
         </section>}
+        {view === 'watch' && <WatchSection view={w.data ?? null} error={w.error?.message ?? null} nav={nav} />}
         </div>
         <p className="hint">Done last 7 days: {m.kpis.doneLast7}. Complete: {pctText(m.kpis.percentComplete)}.</p>
       </>
