@@ -1,7 +1,7 @@
 {
   "id": "mzaferyahsi.portfolio",
   "apiVersion": 1,
-  "version": "0.3.3",
+  "version": "0.3.4",
   "displayName": "Project overview",
   "description": "A senior-management overview of each project: features by status, progress, risks, delivery trend and recent deliveries, plus a portfolio page that rolls up every project, and a stall watch that wakes the CEO when a watched feature stops moving.",
   "author": "mzaferyahsi",

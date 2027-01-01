@@ -98,7 +98,7 @@ async function act(p: WatchPorts, companyId: string, cfg: WatchConfig, agents: R
     const prompt = [
       `Stall watch on ${name} "${feature.title}": work has stalled. Find out why and get it moving (reassign, unblock or restart the owner).`,
       ...asleep.lines.map((l) => `- ${lineText(l, p.now())}`),
-      `If you and the Product Manager cannot resolve it, say so on ${name}. It goes to the Board after ${cfg.escalateMinutes} minutes.`,
+      `Answer with one comment on ${name} within ${cfg.escalateMinutes} minutes: what you did, or that these tasks are waiting on purpose and for what. That answer keeps it off the Board. If you and the Product Manager cannot resolve it, say so there and open a card for the Board yourself.`,
     ].join('\n');
     let woke = false;
     const targets = await wakeTargets(p, cfg, agents);
@@ -118,7 +118,7 @@ async function act(p: WatchPorts, companyId: string, cfg: WatchConfig, agents: R
       for (const c of await p.comments(companyId, rootId)) if (!c.deletedAt && c.authorAgentId && nudgers.has(String(c.authorAgentId))) lastAnswer = Math.max(lastAnswer, ms(c.createdAt) ?? 0);
     } catch (e) { p.warn('stall watch could not read the parent comments', { error: errorText(e) }); }
   }
-  const late = pick((m) => needsEscalation(m, cfg.escalateMinutes * MIN, p.now()) && !(m.pingedAt != null && lastAnswer > m.pingedAt));
+  const late = pick((m) => needsEscalation(m, cfg.escalateMinutes * MIN, p.now()) && !(m.pingedAt != null && lastAnswer > m.pingedAt - ANSWER_LEAD_MS));
   if (late.lines.length) {
     const ids = [...new Set(late.lines.map((l) => l.identifier))].join(', ');
     const pinged = late.marks.every((m) => m.pingedAt != null);
@@ -135,6 +135,9 @@ async function act(p: WatchPorts, companyId: string, cfg: WatchConfig, agents: R
     await p.comment(companyId, rootId, `${commentText('Stall watch escalation', late.lines, p.now())}\n\nStill stalled and ${why}: a "${title}" card is on this task for the Board.`);
   }
 }
+
+/** A CEO status comment on the parent shortly before a ping already answers it (it was written while the watch was checking). */
+const ANSWER_LEAD_MS = 15 * MIN;
 
 /** One check of a company's watched features. Returns false when it is not yet time. */
 export async function runStallCheck(p: WatchPorts, companyId: string, cfg: WatchConfig): Promise<boolean> {

@@ -159,3 +159,11 @@ test('a CEO answer on the parent after the ping counts as handled: no Board card
   f.pass(10); await f.check();
   assert.equal(f.log.cards.length, 0, 'the CEO answer still stands');
 });
+
+test('a CEO status comment just before the ping also counts as the answer', async () => {
+  const f = fake();
+  f.world.rootComments = [{ body: 'Slices wait for the S2 fix on purpose.', createdAt: new Date(f.now() - 2 * MIN), authorAgentId: 'ceo' }];
+  await f.check();
+  f.pass(65); await f.check();
+  assert.equal(f.log.cards.length, 0);
+});

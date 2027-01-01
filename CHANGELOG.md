@@ -1,6 +1,8 @@
 # Changelog
 
-## 0.3.3
+## 0.3.4
+
+- A CEO comment on the parent up to 15 minutes before the ping also counts as the answer, and the wake message asks the CEO for one comment (done, or waiting on purpose and for what). On 1 Jan a card reached the Board for S6 and S7, which were waiting on purpose, because the CEO had explained that a minute before the ping.
 
 - A comment by the CEO (the woken agent) on the parent task after the ping counts as handled, so no Board card is raised; the CEO opens a card itself if it cannot decide. The Board card comes only when nobody answered in time.
 
