@@ -1,6 +1,6 @@
 {
   "name": "paperclip-plugin-portfolio",
-  "version": "0.1.0",
+  "version": "0.2.0",
   "description": "Paperclip plugin: a senior-management overview of each project (features, planned, active, blocked, delivered, cancelled, risks, delivery trend) and a portfolio rollup.",
   "license": "MIT",
   "private": false,

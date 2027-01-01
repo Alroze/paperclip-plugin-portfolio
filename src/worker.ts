@@ -16,12 +16,13 @@ const need = (p: Record<string, unknown>, k: string): string => {
   if (typeof p[k] !== 'string' || !p[k]) throw new Error(`${k} is required`);
   return p[k] as string;
 };
+const freshOf = (p: Record<string, unknown>): string | undefined => (typeof p.fresh === 'string' && p.fresh ? p.fresh.slice(0, 40) : undefined);
 
 export function register(ctx: PluginContext, svc: OverviewService): void {
   // The project page's Overview tab. Reads only; private tasks the host will not show the plugin never appear.
-  ctx.data.register('project-overview', async (p) => svc.projectOverview(need(p, 'companyId'), need(p, 'projectId')));
+  ctx.data.register('project-overview', async (p) => svc.projectOverview(need(p, 'companyId'), need(p, 'projectId'), freshOf(p)));
   // The projects overview page: top-line numbers for every project.
-  ctx.data.register('portfolio', async (p) => svc.portfolio(need(p, 'companyId')));
+  ctx.data.register('portfolio', async (p) => svc.portfolio(need(p, 'companyId'), freshOf(p)));
 }
 
 const plugin = definePlugin({

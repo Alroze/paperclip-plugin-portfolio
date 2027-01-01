@@ -5,7 +5,7 @@ export const MAX_ISSUES = 2000;
 const PAGE = 500;
 const MAX_PROJECTS = 100;
 const RELATION_LOOKUPS = 40;
-export const CACHE_MS = 45_000;
+export const CACHE_MS = 10_000;
 
 type Raw = Record<string, any>;
 export interface Ports {
@@ -54,19 +54,22 @@ export interface ProjectOverview {
 }
 export interface Portfolio { generatedAt: number; projects: PortfolioRow[]; truncatedProjects: boolean }
 
-type Entry<T> = { at: number; value?: T; pending?: Promise<T> };
+type Entry<T> = { at: number; value?: T; pending?: Promise<T>; fresh?: string };
 
 export class OverviewService {
   private cache = new Map<string, Entry<unknown>>();
   private p: Ports;
   constructor(p: Ports) { this.p = p; }
 
-  private cached<T>(key: string, load: () => Promise<T>): Promise<T> {
+  /** `fresh` is a token from a manual Refresh: a token not seen before skips the cache once. */
+  private cached<T>(key: string, load: () => Promise<T>, fresh?: string): Promise<T> {
     const now = this.p.now(); const e = this.cache.get(key) as Entry<T> | undefined;
     if (e?.pending) return e.pending;
-    if (e && e.value !== undefined && now - e.at < CACHE_MS) return Promise.resolve(e.value);
-    const pending = load().then((value) => { this.cache.set(key, { at: this.p.now(), value }); return value; }, (err) => { this.cache.delete(key); throw err; });
-    this.cache.set(key, { at: now, pending });
+    const forced = !!fresh && fresh !== e?.fresh;
+    if (!forced && e && e.value !== undefined && now - e.at < CACHE_MS) return Promise.resolve(e.value);
+    const token = fresh ?? e?.fresh;
+    const pending = load().then((value) => { this.cache.set(key, { at: this.p.now(), value, fresh: token }); return value; }, (err) => { this.cache.delete(key); throw err; });
+    this.cache.set(key, { at: now, pending, fresh: token });
     if (this.cache.size > 200) for (const k of this.cache.keys()) { if (this.cache.size <= 100) break; this.cache.delete(k); }
     return pending;
   }
@@ -95,7 +98,7 @@ export class OverviewService {
     return { model: buildOverview(project, issues, { agents }, this.p.now()), truncated, count: issues.length, names: agents };
   }
 
-  projectOverview(companyId: string, projectId: string): Promise<ProjectOverview | null> {
+  projectOverview(companyId: string, projectId: string, fresh?: string): Promise<ProjectOverview | null> {
     return this.cached(`p:${companyId}:${projectId}`, async () => {
       const raw = await this.p.getProject(companyId, projectId);
       if (!raw) return null;
@@ -107,10 +110,10 @@ export class OverviewService {
           lead: project.leadAgentId ? names.get(project.leadAgentId) ?? null : null, goals: project.goals.map((g) => g.title).filter(Boolean) },
         model, truncated, issuesRead: count,
       };
-    });
+    }, fresh);
   }
 
-  portfolio(companyId: string): Promise<Portfolio> {
+  portfolio(companyId: string, fresh?: string): Promise<Portfolio> {
     return this.cached(`c:${companyId}`, async () => {
       const raws: Raw[] = [];
       for (let o = 0; o < MAX_PROJECTS; o += 100) { const page = await this.p.listProjects(companyId, o, 100); raws.push(...page); if (page.length < 100) break; }
@@ -123,6 +126,6 @@ export class OverviewService {
         rows.push(portfolioRow(project, ov.model, ov.project.lead));
       }
       return { generatedAt: this.p.now(), projects: rows, truncatedProjects: raws.length >= MAX_PROJECTS };
-    });
+    }, fresh);
   }
 }

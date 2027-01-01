@@ -69,3 +69,15 @@ test('a failed read is not cached', async () => {
   fail = false;
   assert.ok(await svc.projectOverview('c', 'p1'));
 });
+
+test('a manual Refresh token skips the cache once; the same token then reads from the cache', async () => {
+  const p = ports({ issues: [iss(1)] });
+  const svc = new OverviewService(p);
+  await svc.projectOverview('c', 'p1');
+  await svc.projectOverview('c', 'p1', 't1');
+  assert.equal(p.calls.issues, 2, 'new token reloads at once');
+  await svc.projectOverview('c', 'p1', 't1');
+  assert.equal(p.calls.issues, 2, 'same token within the cache time is cached');
+  await svc.portfolio('c'); await svc.portfolio('c', 't2');
+  assert.equal(p.calls.projects, 2, 'portfolio honours the token too');
+});

@@ -141,11 +141,29 @@ export function FeaturesSection({ features, now, nav }: { features: FeatureView[
   );
 }
 
+type OverviewTab = 'features' | 'risks' | 'trend' | 'recent';
+const OVERVIEW_TABS: Array<[OverviewTab, string]> = [['features', 'Features'], ['risks', 'Risks'], ['trend', 'Delivery trend'], ['recent', 'Recently delivered']];
+
+export function OverviewTabs({ view, setView, counts }: { view: OverviewTab; setView: (v: OverviewTab) => void; counts: Record<OverviewTab, number | null> }) {
+  const move = (d: number) => { const i = OVERVIEW_TABS.findIndex((t) => t[0] === view); const n = OVERVIEW_TABS[(i + d + OVERVIEW_TABS.length) % OVERVIEW_TABS.length]![0]; setView(n); document.getElementById(`pov-tab-${n}`)?.focus(); };
+  return (
+    <div className="tabs" role="tablist" aria-label="Project overview sections"
+      onKeyDown={(e) => { if (e.key === 'ArrowRight') { e.preventDefault(); move(1); } else if (e.key === 'ArrowLeft') { e.preventDefault(); move(-1); } }}>
+      {OVERVIEW_TABS.map(([k, label]) => (
+        <button type="button" key={k} role="tab" id={`pov-tab-${k}`} className="tab" aria-selected={view === k} aria-controls="pov-panel" tabIndex={view === k ? 0 : -1} onClick={() => setView(k)}>
+          {label}{counts[k] != null ? ` (${counts[k]})` : ''}
+        </button>))}
+    </div>
+  );
+}
+
 export function ProjectOverviewTab({ context }: PluginDetailTabProps) {
   const companyId = context.companyId ?? '';
   const projectId = context.entityId ?? '';
   const nav = useHostNavigation();
-  const q = usePluginData<ProjectOverview | null>('project-overview', { companyId, projectId });
+  const [fresh, setFresh] = useState('');
+  const [view, setView] = useState<OverviewTab>('features');
+  const q = usePluginData<ProjectOverview | null>('project-overview', fresh ? { companyId, projectId, fresh } : { companyId, projectId });
   useVisibleRefresh(() => q.refresh(), !!companyId && !!projectId);
   const d = q.data;
 
@@ -168,11 +186,12 @@ export function ProjectOverviewTab({ context }: PluginDetailTabProps) {
         </div>
         {d.truncated && <div className="banner warn" role="status">This project has more than {d.issuesRead} tasks. The overview reads the newest ones, so older work may be missing from the numbers.</div>}
         <KpiTiles k={m.kpis} />
-        {m.features.length === 0
+        <OverviewTabs view={view} setView={setView} counts={{ features: m.features.length, risks: m.risks.reduce((n, g) => n + g.count, 0), trend: null, recent: m.recent.length }} />
+        <div role="tabpanel" id="pov-panel" aria-labelledby={`pov-tab-${view}`} style={{ display: 'grid', gap: 16 }}>
+        {view === 'features' && (m.features.length === 0
           ? <p className="muted" role="status">This project has no features yet. Features are top-level tasks; chats and routine tasks are not counted.</p>
-          : <FeaturesSection features={m.features} now={now} nav={nav} />}
-        <div className="cols">
-          <section className="card" aria-labelledby="pov-risks">
+          : <FeaturesSection features={m.features} now={now} nav={nav} />)}
+          {view === 'risks' && <section className="card" aria-labelledby="pov-risks">
             <h3 id="pov-risks">Risks</h3>
             {m.risks.every((g) => g.count === 0)
               ? <p className="muted" role="status">No risks found. Nothing is blocked, stale or unowned.</p>
@@ -182,17 +201,17 @@ export function ProjectOverviewTab({ context }: PluginDetailTabProps) {
                   <ul className="risk">{g.items.map((r) => <li key={r.id}><IssueLink identifier={r.identifier} nav={nav} /><span>{r.title}</span><span className="hint">{r.detail}</span></li>)}</ul>
                   {g.count > g.items.length && <p className="hint">and {g.count - g.items.length} more</p>}
                 </div>))}
-          </section>
-          <section className="card" aria-labelledby="pov-trend">
+          </section>}
+          {view === 'trend' && <section className="card" aria-labelledby="pov-trend">
             <h3 id="pov-trend">Delivery trend, last 8 weeks</h3>
             {m.trend.every((w) => w.completed === 0 && w.created === 0) ? <p className="muted" role="status">No tasks were created or completed in the last 8 weeks.</p> : <TrendChart weeks={m.trend} />}
-          </section>
-        </div>
-        <section className="card" aria-labelledby="pov-recent">
+          </section>}
+        {view === 'recent' && <section className="card" aria-labelledby="pov-recent">
           <h3 id="pov-recent">Recently delivered</h3>
           {m.recent.length === 0 ? <p className="muted" role="status">Nothing has been delivered yet.</p>
             : <ul className="risk">{m.recent.map((r) => <li key={r.id}><IssueLink identifier={r.identifier} nav={nav} /><span>{r.title}</span><span className="pill">{r.isFeature ? 'Feature' : 'Task'}</span><span className="hint">{dateText(r.completedAt)}</span></li>)}</ul>}
-        </section>
+        </section>}
+        </div>
         <p className="hint">Done last 7 days: {m.kpis.doneLast7}. Complete: {pctText(m.kpis.percentComplete)}.</p>
       </>
     );
@@ -202,8 +221,8 @@ export function ProjectOverviewTab({ context }: PluginDetailTabProps) {
     <section className="pov" aria-label="Project overview">
       <style>{css}</style>
       <div className="row spread">
-        <p className="hint" role="status">{d ? `Updated ${clock(d.generatedAt)}. Refreshes every minute while this page is visible.` : ''}</p>
-        <button type="button" className="btn small" onClick={() => q.refresh()} disabled={q.loading} aria-label="Refresh the overview now">{q.loading ? 'Refreshing…' : 'Refresh'}</button>
+        <p className="hint" role="status">{d ? `Updated ${clock(d.generatedAt)}. Refreshes every 15 seconds while this page is visible.` : ''}</p>
+        <button type="button" className="btn small" onClick={() => setFresh(String(Date.now()))} disabled={q.loading} aria-label="Refresh the overview now">{q.loading ? 'Refreshing…' : 'Refresh'}</button>
       </div>
       {q.error && <div className="banner error" role="alert">Could not load the project overview: {q.error.message}{d ? ' Showing the last answer.' : ''}</div>}
       {body()}

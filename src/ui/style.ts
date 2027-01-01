@@ -2,7 +2,8 @@
 export const css = `
 .pov{display:grid;gap:16px;font-size:13px;min-width:0;max-width:1240px;padding:4px;color:var(--foreground)}.pov *{box-sizing:border-box}
 .pov h2{font-size:20px;margin:0}.pov h3{font-size:14px;font-weight:600;margin:0}.pov p{margin:0}.pov .muted{color:var(--muted-foreground)}.pov .hint{color:var(--muted-foreground);font-size:12px}
-.pov button,.pov select,.pov input{font:inherit}.pov :focus-visible{outline:2px solid var(--ring,#2563eb);outline-offset:2px}
+.pov button,.pov select,.pov input{font:inherit}
+.pov .tabs{display:flex;gap:2px;border-bottom:1px solid var(--border);overflow-x:auto}.pov .tab{appearance:none;border:0;border-bottom:2px solid transparent;background:transparent;color:var(--muted-foreground);padding:8px 12px;cursor:pointer;white-space:nowrap;font-weight:500}.pov .tab:hover{color:var(--foreground)}.pov .tab[aria-selected=true]{color:var(--foreground);border-bottom-color:var(--primary);font-weight:600}.pov :focus-visible{outline:2px solid var(--ring,#2563eb);outline-offset:2px}
 .pov a{color:inherit}.pov a.lnk{text-decoration:underline;text-underline-offset:2px}
 .pov .card{border:1px solid var(--border);border-radius:10px;padding:14px 16px;display:grid;gap:10px;min-width:0}
 .pov .row{display:flex;flex-wrap:wrap;gap:8px 12px;align-items:center}.pov .spread{justify-content:space-between}

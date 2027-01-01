@@ -4,7 +4,7 @@ import type { Kpis, TrendWeek } from '../model.ts';
 
 export const PLUGIN_KEY = 'mzaferyahsi.portfolio';
 export const TAB_SLOT_ID = 'project-overview-tab';
-export const REFRESH_MS = 60_000;
+export const REFRESH_MS = 15_000;
 
 /** Path (without company prefix) of a project's Overview tab. */
 export function overviewPath(projectRef: string): string {

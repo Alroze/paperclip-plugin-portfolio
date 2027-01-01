@@ -34,7 +34,8 @@ export function PortfolioSidebarLink({ context }: PluginSidebarProps) {
 export function PortfolioPage({ context }: PluginPageProps) {
   const companyId = context.companyId ?? '';
   const nav = useHostNavigation();
-  const q = usePluginData<Portfolio>('portfolio', { companyId });
+  const [fresh, setFresh] = useState('');
+  const q = usePluginData<Portfolio>('portfolio', fresh ? { companyId, fresh } : { companyId });
   useVisibleRefresh(() => q.refresh(), !!companyId);
   const [sort, setSort] = useState<'name' | 'risk' | 'complete'>('risk');
   const d = q.data;
@@ -66,10 +67,10 @@ export function PortfolioPage({ context }: PluginPageProps) {
       <div className="row spread"><h2>Projects overview</h2>
         <div className="row">
           <label className="row" style={{ gap: 6 }}>Sort by<select value={sort} onChange={(e) => setSort(e.target.value as typeof sort)}><option value="risk">Most risks</option><option value="complete">Most complete</option><option value="name">Name</option></select></label>
-          <button type="button" className="btn small" onClick={() => q.refresh()} disabled={q.loading} aria-label="Refresh the projects now">{q.loading ? 'Refreshing…' : 'Refresh'}</button>
+          <button type="button" className="btn small" onClick={() => setFresh(String(Date.now()))} disabled={q.loading} aria-label="Refresh the projects now">{q.loading ? 'Refreshing…' : 'Refresh'}</button>
         </div>
       </div>
-      <p className="hint" role="status">{d ? `Updated ${clock(d.generatedAt)}. Refreshes every minute while this page is visible.` : ''}</p>
+      <p className="hint" role="status">{d ? `Updated ${clock(d.generatedAt)}. Refreshes every 15 seconds while this page is visible.` : ''}</p>
       {q.error && <div className="banner error" role="alert">Could not load the projects: {q.error.message}{d ? ' Showing the last answer.' : ''}</div>}
       {d?.truncatedProjects && <div className="banner warn" role="status">Only the first 100 projects are shown.</div>}
       {body()}
